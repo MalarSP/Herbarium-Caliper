@@ -89,9 +89,51 @@
     }
   }
 
+  function draw(ctx, state) {
+    const pal = HC.CONFIG.PALETTE;
+    state.spores.forEach(function (cloud) {
+      ctx.save();
+      ctx.translate(cloud.x, cloud.y);
+
+      const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, cloud.radius);
+      grad.addColorStop(0, "rgba(197, 123, 255, 0.36)");
+      grad.addColorStop(0.6, "rgba(127, 54, 201, 0.22)");
+      grad.addColorStop(1, "rgba(127, 54, 201, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, cloud.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Orbiting bioluminescent spore motes
+      cloud.motes.forEach(function (m) {
+        const a = m.angle + state.elapsedSec * m.speed;
+        const mx = Math.cos(a) * m.dist;
+        const my = Math.sin(a) * m.dist * 0.72;
+        ctx.fillStyle = pal.sporeGlow;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.arc(mx, my, m.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Subtle dashed biohazard ring
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = pal.sporeGlow;
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, cloud.radius * 0.85, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.restore();
+    });
+  }
+
   HC.SPORES = {
     spawnSporeCloud: spawnSporeCloud,
-    update: update
+    update: update,
+    draw: draw
   };
 
   if (typeof module !== "undefined" && module.exports) {
