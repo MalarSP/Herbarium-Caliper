@@ -100,6 +100,7 @@
 
     if (res.within) {
       best.sorted = true;
+      best.exitDirection = state.tide.direction;
       state.sortedCount += 1;
       state.streak += 1;
       if (state.streak > state.bestStreak) state.bestStreak = state.streak;
@@ -114,6 +115,11 @@
       const gained = Math.round(basePts * streakMult);
       state.score += gained;
       cal.successFlash = 0.28;
+
+      // Reward disciplined exact measurement streaks with slight conservatory repair
+      if (res.exact && state.streak % 3 === 0 && state.integrity < cfg.MAX_INTEGRITY) {
+        state.integrity = Math.min(cfg.MAX_INTEGRITY, state.integrity + 4);
+      }
 
       if (state.tutorial && state.tutorial.enabled && !state.tutorial.firstSorted) {
         state.tutorial.firstSorted = true;
@@ -130,11 +136,13 @@
         HC.PARTICLES.spawnSortBurst(cal.x, cal.y, best.color, res.exact);
       }
       if (HC.PARTICLES && HC.PARTICLES.addPopup) {
-        const tag = res.exact ? "EXACT! +" + gained : "SORTED +" + gained;
+        const errTag = res.exact
+          ? "EXACT (" + res.absErrorMm.toFixed(1) + "mm) +" + gained
+          : "SORTED +" + gained;
         HC.PARTICLES.addPopup(
           cal.x,
           cal.y - 54,
-          tag,
+          errTag,
           res.exact ? cfg.PALETTE.amberGold : cfg.PALETTE.emeraldGood,
           1.15
         );
@@ -182,7 +190,7 @@
 
       // Sorted specimens glide swiftly toward their exit archive; unsorted ride the live tide
       const targetVx = sp.sorted
-        ? sp.entryDirection * level.specimenSpeedPx * 1.45
+        ? (sp.exitDirection || sp.entryDirection) * level.specimenSpeedPx * 1.45
         : state.tide.direction * level.specimenSpeedPx * speedBoost * tideFactor;
 
       sp.vx += (targetVx - sp.vx) * Math.min(1, dt * 6);
