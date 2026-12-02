@@ -273,14 +273,41 @@
     ctx.restore();
   }
 
+  function drawTutorialBanner(ctx, state, level) {
+    if (state.mode !== "playing") return;
+    if (!state.tutorial || !state.tutorial.enabled || !state.tutorial.message) return;
+
+    const pal = HC.CONFIG.PALETTE;
+    const W = HC.CONFIG.WIDTH;
+    const y = HC.CONFIG.HUD_HEIGHT + 16;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 28, 24, 0.9)";
+    ctx.strokeStyle = state.sporeSpawner.active ? pal.sporeGlow : pal.tideFlood;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(140, y, W - 280, 36, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pal.parchment;
+    ctx.font = "600 13px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(state.tutorial.message, W / 2, y + 18);
+    ctx.restore();
+  }
+
   function draw(ctx, state, level) {
     drawTopHud(ctx, state, level);
     drawBottomBar(ctx, state, level);
+    drawTutorialBanner(ctx, state, level);
   }
 
   HC.HUD = {
     drawTopHud: drawTopHud,
     drawBottomBar: drawBottomBar,
+    drawTutorialBanner: drawTutorialBanner,
     draw: draw
   };
 })(typeof window !== "undefined" ? window : globalThis);
