@@ -66,6 +66,39 @@
 
   function updateSpecimens(state, level, dt) {
     updateSpawner(state, level, dt);
+
+    const cfg = HC.CONFIG;
+    const progress = Math.min(1, state.sortedCount / Math.max(1, level.quota));
+    const speedBoost = 1 + progress * 0.25;
+    const tideFactor = state.tide.reversing ? 0.55 : 1.0;
+
+    for (let i = state.specimens.length - 1; i >= 0; i--) {
+      const sp = state.specimens[i];
+      const cal = state.calipers[sp.laneIndex];
+
+      // Sorted specimens glide swiftly toward their exit archive; unsorted ride the live tide
+      const targetVx = sp.sorted
+        ? sp.entryDirection * level.specimenSpeedPx * 1.45
+        : state.tide.direction * level.specimenSpeedPx * speedBoost * tideFactor;
+
+      sp.vx += (targetVx - sp.vx) * Math.min(1, dt * 6);
+      sp.x += sp.vx * dt;
+      sp.bobPhase += dt * 3.2;
+      sp.y = sp.baseY + Math.sin(sp.bobPhase) * (sp.sorted ? 1.5 : 3.5);
+
+      if (cal) {
+        sp.inLens = Math.abs(sp.x - cal.x) <= 132;
+      }
+
+      if (sp.sorted) {
+        sp.opacity = Math.max(0.25, sp.opacity - dt * 0.7);
+      }
+
+      // Clean up once specimen exits the conservatory flume
+      if (sp.x < -90 || sp.x > cfg.WIDTH + 90) {
+        state.specimens.splice(i, 1);
+      }
+    }
   }
 
   HC.COLLISIONS = {
