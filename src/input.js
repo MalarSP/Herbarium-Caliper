@@ -73,11 +73,114 @@
 
     HC.INPUT._mapCoords = mapCoords;
     HC.INPUT._canvas = canvas;
+
+    function findCaliperAt(pt) {
+      for (let i = 0; i < state.calipers.length; i++) {
+        const cal = state.calipers[i];
+        if (
+          Math.abs(pt.x - cal.x) <= 58 &&
+          Math.abs(pt.y - cal.y) <= cal.laneHeight / 2
+        ) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function findHitButton(pt) {
+      const buttons = HC.INPUT._buttons || [];
+      for (let i = 0; i < buttons.length; i++) {
+        const b = buttons[i];
+        if (pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) {
+          return b;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener(
+      "wheel",
+      function (e) {
+        if (state.mode !== "playing") return;
+        e.preventDefault();
+        const cfg = HC.CONFIG;
+        const step = e.shiftKey ? cfg.COARSE_STEP_MM : cfg.FINE_STEP_MM;
+        const dir = e.deltaY < 0 ? 1 : -1;
+        HC.CALIPER.adjustActiveAperture(state, dir * step);
+      },
+      { passive: false }
+    );
+
+    canvas.addEventListener("mousemove", function (e) {
+      const pt = mapCoords(e.clientX, e.clientY);
+      state.ui.hoveredCaliperIndex = state.mode === "playing" ? findCaliperAt(pt) : -1;
+
+      if (state.mode === "playing" && state.ui.draggingCaliperIndex >= 0) {
+        const dy = state.ui.dragStartY - pt.y;
+        if (Math.abs(dy) > 5) {
+          state.ui.didDrag = true;
+          const deltaMm = dy / 3.2;
+          HC.CALIPER.setApertureDirect(
+            state,
+            state.ui.draggingCaliperIndex,
+            state.ui.dragStartApertureMm + deltaMm
+          );
+        }
+      }
+    });
+
+    canvas.addEventListener("mousedown", function (e) {
+      if (e.button !== 0) return;
+      canvas.focus();
+      const pt = mapCoords(e.clientX, e.clientY);
+
+      const hitBtn = findHitButton(pt);
+      if (hitBtn && typeof hitBtn.onClick === "function") {
+        hitBtn.onClick();
+        return;
+      }
+
+      if (state.mode !== "playing") return;
+
+      const calIdx = findCaliperAt(pt);
+      if (calIdx >= 0) {
+        HC.CALIPER.selectLane(state, calIdx);
+        state.ui.draggingCaliperIndex = calIdx;
+        state.ui.dragStartY = pt.y;
+        state.ui.dragStartApertureMm = state.calipers[calIdx].targetApertureMm;
+        state.ui.didDrag = false;
+      } else {
+        // Click inside a lane to focus that lane
+        const level = HC.LEVELS.getLevelConfig(state.levelIndex);
+        level.lanes.forEach(function (lane, idx) {
+          if (Math.abs(pt.y - lane.y) <= lane.height / 2) {
+            HC.CALIPER.selectLane(state, idx);
+          }
+        });
+      }
+    });
+
+    global.addEventListener("mouseup", function () {
+      if (state.mode === "playing" && state.ui.draggingCaliperIndex >= 0) {
+        const idx = state.ui.draggingCaliperIndex;
+        if (!state.ui.didDrag) {
+          HC.CALIPER.triggerClamp(state, idx);
+        }
+        state.ui.draggingCaliperIndex = -1;
+        state.ui.didDrag = false;
+      }
+    });
+  }
+
+  function registerButtons(list) {
+    HC.INPUT._buttons = list || [];
   }
 
   HC.INPUT = {
     startLevel: startLevel,
     handlePrimaryAction: handlePrimaryAction,
-    attach: attach
+    registerButtons: registerButtons,
+    attach: attach,
+    _buttons: []
   };
 })(typeof window !== "undefined" ? window : globalThis);
