@@ -174,15 +174,187 @@
     if (line.trim()) ctx.fillText(line.trim(), x, curY);
   }
 
+  function drawOutcomeOverlay(ctx, state, level) {
+    const cfg = HC.CONFIG;
+    const pal = cfg.PALETTE;
+    const W = cfg.WIDTH;
+    const H = cfg.HEIGHT;
+    const buttons = [];
+
+    const isVictory = state.mode === "victory";
+    const isLevelComplete = state.mode === "level_complete";
+    const isWin = isVictory || isLevelComplete;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(5, 14, 12, 0.84)";
+    ctx.fillRect(0, 0, W, H);
+
+    const cardW = 680;
+    const cardH = 400;
+    const cx = (W - cardW) / 2;
+    const cy = (H - cardH) / 2;
+
+    const accent = isWin ? pal.emeraldGood : pal.dangerCoral;
+    ctx.fillStyle = "rgba(10, 26, 22, 0.96)";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(cx, cy, cardW, cardH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = accent;
+    ctx.font = "bold 13px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      isVictory
+        ? "ALL CONSERVATORY WINGS CALIBRATED"
+        : isLevelComplete
+          ? level.code + " COMPLETE"
+          : level.code + " FAILED",
+      W / 2,
+      cy + 40
+    );
+
+    ctx.fillStyle = pal.parchment;
+    ctx.font = "bold 32px 'Georgia', serif";
+    ctx.fillText(
+      isVictory
+        ? "HERBARIUM MASTERED"
+        : isLevelComplete
+          ? "SPECIMEN QUOTA ARCHIVED"
+          : "CONSERVATORY BREACH",
+      W / 2,
+      cy + 84
+    );
+
+    ctx.fillStyle = pal.parchmentMuted;
+    ctx.font = "14px 'Segoe UI', sans-serif";
+    const summaryText = isVictory
+      ? "You mastered dual-lane pressed-flora calibration across ebb/flood tides and spore plumes."
+      : isLevelComplete
+        ? "Tutorial calibration complete. Prepare for split-lane dual targets and ±0.5 mm tolerances!"
+        : state.loseReason || "Calibrate tighter tolerances and avoid adjusting inside spore-drift clouds.";
+    wrapText(ctx, summaryText, W / 2, cy + 122, cardW - 80, 20);
+
+    // Quick telemetry strip
+    const meanErr =
+      state.analytics.attempts > 0
+        ? (state.analytics.totalAbsErrorMm / state.analytics.attempts).toFixed(2) + " mm"
+        : "—";
+
+    const metrics = [
+      { k: "SORTED", v: state.sortedCount + " / " + level.quota },
+      { k: "SCORE", v: String(state.score + state.totalScore) },
+      { k: "MEAN ERROR", v: meanErr },
+      { k: "BEST STREAK", v: "×" + Math.max(1, state.bestStreak) }
+    ];
+
+    metrics.forEach(function (m, idx) {
+      const mx = cx + 52 + idx * 148;
+      const my = cy + 186;
+      ctx.fillStyle = "rgba(16, 38, 32, 0.9)";
+      ctx.strokeStyle = "rgba(212, 162, 89, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(mx, my, 134, 68, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = pal.parchmentMuted;
+      ctx.font = "600 10px 'Segoe UI', sans-serif";
+      ctx.fillText(m.k, mx + 67, my + 22);
+      ctx.fillStyle = pal.amberGold;
+      ctx.font = "bold 18px 'Consolas', monospace";
+      ctx.fillText(m.v, mx + 67, my + 48);
+    });
+
+    if (isLevelComplete) {
+      drawOverlayButton(
+        ctx,
+        buttons,
+        W / 2 - 215,
+        cy + 298,
+        200,
+        48,
+        "NEXT: LEVEL 2 [SPACE]",
+        "rgba(24, 84, 62, 0.95)",
+        pal.emeraldGood,
+        pal.parchment,
+        function () {
+          HC.INPUT.startLevel(state, state.levelIndex + 1, true);
+        }
+      );
+      drawOverlayButton(
+        ctx,
+        buttons,
+        W / 2 + 15,
+        cy + 298,
+        200,
+        48,
+        "REPLAY LEVEL 1 [R]",
+        "rgba(40, 34, 18, 0.95)",
+        pal.brassBase,
+        pal.parchment,
+        function () {
+          HC.INPUT.startLevel(state, 0, false);
+        }
+      );
+    } else {
+      drawOverlayButton(
+        ctx,
+        buttons,
+        W / 2 - 215,
+        cy + 298,
+        200,
+        48,
+        isVictory ? "PLAY AGAIN [SPACE]" : "RETRY LEVEL [SPACE]",
+        "rgba(24, 84, 62, 0.95)",
+        pal.emeraldGood,
+        pal.parchment,
+        function () {
+          HC.INPUT.handlePrimaryAction(state);
+        }
+      );
+      drawOverlayButton(
+        ctx,
+        buttons,
+        W / 2 + 15,
+        cy + 298,
+        200,
+        48,
+        "TITLE MENU",
+        "rgba(22, 34, 30, 0.95)",
+        pal.brassBase,
+        pal.parchment,
+        function () {
+          state.mode = "title";
+        }
+      );
+    }
+
+    if (HC.INPUT && HC.INPUT.registerButtons) {
+      HC.INPUT.registerButtons(buttons);
+    }
+    ctx.restore();
+  }
+
   function draw(ctx, state, level) {
     if (state.mode === "title") {
       drawTitleOverlay(ctx, state);
+    } else if (
+      state.mode === "level_complete" ||
+      state.mode === "victory" ||
+      state.mode === "gameover"
+    ) {
+      drawOutcomeOverlay(ctx, state, level);
     }
   }
 
   HC.OVERLAYS = {
     drawOverlayButton: drawOverlayButton,
     drawTitleOverlay: drawTitleOverlay,
+    drawOutcomeOverlay: drawOutcomeOverlay,
     wrapText: wrapText,
     draw: draw
   };
