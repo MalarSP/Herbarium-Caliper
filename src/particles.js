@@ -55,8 +55,98 @@
     }
   }
 
+  function addPopup(x, y, text, color, durationSec) {
+    if (!HC.activeState) return;
+    HC.activeState.popups.push({
+      x: x,
+      y: y,
+      text: text,
+      color: color || HC.CONFIG.PALETTE.parchment,
+      life: durationSec || 1.0,
+      maxLife: durationSec || 1.0
+    });
+  }
+
+  function update(state, dt) {
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      if (p.kind === "spark") {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+      } else if (p.kind === "ripple") {
+        const progress = 1 - p.life / p.maxLife;
+        p.radius = 12 + (p.maxRadius - 12) * progress;
+      }
+    }
+
+    for (let j = state.popups.length - 1; j >= 0; j--) {
+      const pop = state.popups[j];
+      pop.life -= dt;
+      pop.y -= 28 * dt;
+      if (pop.life <= 0) {
+        state.popups.splice(j, 1);
+      }
+    }
+  }
+
+  function draw(ctx, state) {
+    state.particles.forEach(function (p) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (p.kind === "spark") {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === "ripple") {
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    state.popups.forEach(function (pop) {
+      const alpha = Math.min(1, (pop.life / pop.maxLife) * 1.6);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = "bold 13px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(7, 19, 16, 0.8)";
+      ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    });
+
+    // Subtle spore exposure border pulse when any caliper is enveloped
+    const anyExposed = state.calipers && state.calipers.some(function (c) {
+      return c.sporeExposed;
+    });
+    if (anyExposed) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(197, 123, 255, " + (0.28 + Math.sin(state.elapsedSec * 10) * 0.14) + ")";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, HC.CONFIG.WIDTH - 6, HC.CONFIG.HEIGHT - 6);
+      ctx.restore();
+    }
+  }
+
   HC.PARTICLES = {
     spawnSortBurst: spawnSortBurst,
-    spawnJamSparks: spawnJamSparks
+    spawnJamSparks: spawnJamSparks,
+    addPopup: addPopup,
+    update: update,
+    draw: draw
   };
 })(typeof window !== "undefined" ? window : globalThis);
