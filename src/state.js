@@ -176,10 +176,43 @@
     state.shake = { intensity: 0, duration: 0 };
   }
 
+  function computeAccuracyReport(state) {
+    const a = state.analytics;
+    const attempts = Math.max(0, a.attempts);
+    const meanErrorMm = attempts > 0 ? a.totalAbsErrorMm / attempts : 0;
+    const exactRatePct = attempts > 0 ? (a.exactHits / attempts) * 100 : 0;
+    const passRatePct = attempts > 0 ? (a.withinToleranceHits / attempts) * 100 : 0;
+
+    let grade = "C";
+    if (attempts === 0) {
+      grade = "—";
+    } else if (passRatePct >= 92 && exactRatePct >= 45 && a.sporeIncidents === 0) {
+      grade = "S";
+    } else if (passRatePct >= 82 && a.sporeIncidents <= 1) {
+      grade = "A";
+    } else if (passRatePct >= 68) {
+      grade = "B";
+    } else if (passRatePct < 50) {
+      grade = "D";
+    }
+
+    return {
+      attempts: attempts,
+      meanErrorMm: meanErrorMm,
+      exactRatePct: exactRatePct,
+      passRatePct: passRatePct,
+      jams: a.jams,
+      missed: a.missed,
+      sporeIncidents: a.sporeIncidents,
+      grade: grade
+    };
+  }
+
   HC.STATE = {
     createInitialState: createInitialState,
     createCaliperState: createCaliperState,
-    resetForLevel: resetForLevel
+    resetForLevel: resetForLevel,
+    computeAccuracyReport: computeAccuracyReport
   };
 
   if (typeof module !== "undefined" && module.exports) {

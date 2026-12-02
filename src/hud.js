@@ -298,16 +298,57 @@
     ctx.restore();
   }
 
+  function drawSpecimenFieldCard(ctx, state) {
+    if (state.mode !== "playing") return;
+    const cal = state.calipers[state.activeLaneIndex];
+    if (!cal) return;
+
+    const focusSpec = state.specimens.find(function (sp) {
+      return !sp.sorted && !sp.jammed && sp.laneIndex === cal.laneIndex && sp.inLens;
+    });
+    if (!focusSpec) return;
+
+    const pal = HC.CONFIG.PALETTE;
+    const cardW = 310;
+    const cardX = HC.CONFIG.WIDTH - cardW - 18;
+    const cardY = HC.CONFIG.HUD_HEIGHT + 16;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 26, 22, 0.9)";
+    ctx.strokeStyle = "rgba(212, 162, 89, 0.55)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, 66, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pal.brassLight;
+    ctx.font = "bold 12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(focusSpec.name + " · " + focusSpec.widthMm.toFixed(1) + " mm", cardX + 12, cardY + 20);
+
+    ctx.fillStyle = pal.tideFlood;
+    ctx.font = "italic 11px 'Georgia', serif";
+    ctx.fillText(focusSpec.latin, cardX + 12, cardY + 37);
+
+    ctx.fillStyle = pal.parchmentMuted;
+    ctx.font = "11px 'Segoe UI', sans-serif";
+    ctx.fillText(focusSpec.note.slice(0, 48) + (focusSpec.note.length > 48 ? "…" : ""), cardX + 12, cardY + 54);
+    ctx.restore();
+  }
+
   function draw(ctx, state, level) {
     drawTopHud(ctx, state, level);
     drawBottomBar(ctx, state, level);
     drawTutorialBanner(ctx, state, level);
+    drawSpecimenFieldCard(ctx, state);
   }
 
   HC.HUD = {
     drawTopHud: drawTopHud,
     drawBottomBar: drawBottomBar,
     drawTutorialBanner: drawTutorialBanner,
+    drawSpecimenFieldCard: drawSpecimenFieldCard,
     draw: draw
   };
 })(typeof window !== "undefined" ? window : globalThis);
