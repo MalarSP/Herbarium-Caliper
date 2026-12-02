@@ -130,6 +130,61 @@
     }
   }
 
+  function drawSpecimenGuidesAndTag(ctx, sp, halfH, halfW, level) {
+    const pal = HC.CONFIG.PALETTE;
+
+    // Pressed-flora glass slide mount outline
+    ctx.strokeStyle = sp.sorted
+      ? "rgba(90, 228, 150, 0.7)"
+      : sp.jammed
+        ? "rgba(255, 107, 107, 0.8)"
+        : "rgba(244, 236, 216, 0.25)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-halfW - 4, -halfH - 2, (halfW + 4) * 2, halfH * 2 + 4);
+
+    // Dimension ticks at exact top/bottom margins for visual caliper calibration
+    ctx.strokeStyle = pal.amberGold;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-halfW - 9, -halfH);
+    ctx.lineTo(-halfW - 2, -halfH);
+    ctx.moveTo(-halfW - 9, halfH);
+    ctx.lineTo(-halfW - 2, halfH);
+    ctx.moveTo(-halfW - 6, -halfH);
+    ctx.lineTo(-halfW - 6, halfH);
+    ctx.stroke();
+
+    // Herbarium parchment tag above specimen
+    const showExactMm = !level.hideNumbersOutsideLens || sp.inLens || sp.sorted;
+    const tagText = sp.sorted
+      ? "ARCHIVED"
+      : showExactMm
+        ? sp.widthMm.toFixed(1) + " mm"
+        : sp.classTag;
+
+    ctx.fillStyle = sp.sorted
+      ? "rgba(24, 72, 48, 0.92)"
+      : showExactMm
+        ? "rgba(244, 236, 216, 0.94)"
+        : "rgba(18, 38, 34, 0.9)";
+    ctx.strokeStyle = sp.sorted ? pal.emeraldGood : pal.brassBase;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(-28, -halfH - 22, 56, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = sp.sorted
+      ? pal.emeraldGood
+      : showExactMm
+        ? "#1e1a12"
+        : pal.amberGold;
+    ctx.font = "bold 10px 'Consolas', monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(tagText, 0, -halfH - 14);
+  }
+
   function drawSpecimens(ctx, state, level) {
     const cfg = HC.CONFIG;
     state.specimens.forEach(function (sp) {
@@ -140,6 +195,7 @@
       ctx.globalAlpha = sp.opacity;
       ctx.translate(sp.x, sp.y);
       drawBotanicalShape(ctx, sp, halfH, halfW);
+      drawSpecimenGuidesAndTag(ctx, sp, halfH, halfW, level);
       ctx.restore();
     });
   }
