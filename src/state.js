@@ -104,12 +104,13 @@
     };
   }
 
-  function resetForLevel(state, levelConfig, preserveTotalScore) {
+  function resetForLevel(state, levelConfig, preserveTotalScore, options) {
     const cfg = HC.CONFIG;
+    const opts = options || {};
     if (!preserveTotalScore) {
       state.totalScore = 0;
     }
-    state.mode = "playing";
+    state.mode = opts.showBriefing ? "briefing" : "playing";
     state.levelIndex = levelConfig.index;
     state.levelElapsedSec = 0;
     state.score = 0;

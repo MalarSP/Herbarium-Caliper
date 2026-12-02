@@ -125,6 +125,14 @@
       assert(state.mode === "gameover", "100% contamination triggers gameover");
     });
 
+    test("Starting a level shows briefing popup and Space/primary action begins playing", function () {
+      const state = HC.STATE.createInitialState();
+      HC.STATE.resetForLevel(state, HC.LEVELS.getLevelConfig(0), false, { showBriefing: true });
+      assert(state.mode === "briefing", "Level start opens briefing popup");
+      HC.INPUT.handlePrimaryAction(state);
+      assert(state.mode === "playing", "Primary action dismisses briefing popup into playing");
+    });
+
     return results;
   }
 

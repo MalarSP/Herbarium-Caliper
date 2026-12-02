@@ -3,21 +3,24 @@
 
   const HC = (global.HerbariumCaliper = global.HerbariumCaliper || {});
 
-  function startLevel(state, levelIndex, preserveTotalScore) {
+  function startLevel(state, levelIndex, preserveTotalScore, skipBriefing) {
     const level = HC.LEVELS.getLevelConfig(levelIndex);
-    HC.STATE.resetForLevel(state, level, preserveTotalScore);
+    HC.STATE.resetForLevel(state, level, preserveTotalScore, { showBriefing: !skipBriefing });
     if (HC.AUDIO && HC.AUDIO.ensureContext) HC.AUDIO.ensureContext();
   }
 
   function handlePrimaryAction(state) {
     if (state.mode === "title") {
-      startLevel(state, 0, false);
+      startLevel(state, 0, false, false);
+    } else if (state.mode === "briefing") {
+      state.mode = "playing";
+      if (HC.AUDIO && HC.AUDIO.ensureContext) HC.AUDIO.ensureContext();
     } else if (state.mode === "level_complete") {
-      startLevel(state, state.levelIndex + 1, true);
+      startLevel(state, state.levelIndex + 1, true, false);
     } else if (state.mode === "victory") {
-      startLevel(state, 0, false);
+      startLevel(state, 0, false, false);
     } else if (state.mode === "gameover") {
-      startLevel(state, state.levelIndex, state.levelIndex > 0);
+      startLevel(state, state.levelIndex, state.levelIndex > 0, true);
     } else if (state.mode === "playing") {
       HC.CALIPER.triggerClamp(state, state.activeLaneIndex);
     }
@@ -41,7 +44,21 @@
 
       if (key === "r" || key === "R") {
         if (state.mode !== "title") {
-          startLevel(state, state.mode === "victory" ? 0 : state.levelIndex, state.mode !== "victory" && state.levelIndex > 0);
+          startLevel(
+            state,
+            state.mode === "victory" ? 0 : state.levelIndex,
+            state.mode !== "victory" && state.levelIndex > 0,
+            true
+          );
+        }
+        return;
+      }
+
+      if (key === "h" || key === "H" || key === "?") {
+        if (state.mode === "playing") {
+          state.mode = "briefing";
+        } else if (state.mode === "briefing") {
+          state.mode = "playing";
         }
         return;
       }

@@ -242,20 +242,23 @@
       });
 
       if (level.lanes.length > 1) {
-        drawButton(ctx, buttons, 876, btnY, 130, 40, "LANE [TAB]", pal.tideFlood, function () {
+        drawButton(ctx, buttons, 868, btnY, 112, 40, "LANE [TAB]", pal.tideFlood, function () {
           HC.CALIPER.cycleLane(state);
         });
       }
 
-      drawButton(ctx, buttons, W - 216, btnY, 102, 40, "RESTART [R]", pal.amberGold, function () {
-        HC.INPUT.startLevel(state, state.levelIndex, state.levelIndex > 0);
+      drawButton(ctx, buttons, W - 294, btnY, 82, 40, "BRIEF [H]", pal.tideFlood, function () {
+        state.mode = "briefing";
+      });
+      drawButton(ctx, buttons, W - 204, btnY, 98, 40, "RESTART [R]", pal.amberGold, function () {
+        HC.INPUT.startLevel(state, state.levelIndex, state.levelIndex > 0, true);
       });
       drawButton(
         ctx,
         buttons,
-        W - 104,
+        W - 98,
         btnY,
-        84,
+        78,
         40,
         state.ui.muted ? "MUTED" : "AUDIO",
         pal.parchmentMuted,

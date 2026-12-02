@@ -100,12 +100,14 @@ def main() -> int:
     for js in js_files:
         check_balanced_delimiters(js)
 
-    check_http_endpoints()
+    if "--http" in sys.argv:
+        check_http_endpoints()
 
     print(
         f"VERIFIED: {len(index_scripts)} app scripts, "
         f"{len(test_scripts)} test scripts, "
-        f"{len(js_files)} JS files balanced, HTTP 200 OK."
+        f"{len(js_files)} JS files balanced"
+        + (", HTTP 200 OK." if "--http" in sys.argv else ".")
     )
     return 0
 

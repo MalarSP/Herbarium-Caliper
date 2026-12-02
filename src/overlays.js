@@ -354,9 +354,140 @@
     ctx.restore();
   }
 
+  function drawBriefingPopup(ctx, state, level) {
+    const cfg = HC.CONFIG;
+    const pal = cfg.PALETTE;
+    const W = cfg.WIDTH;
+    const H = cfg.HEIGHT;
+    const buttons = [];
+
+    ctx.save();
+    ctx.fillStyle = "rgba(4, 12, 10, 0.72)";
+    ctx.fillRect(0, 0, W, H);
+
+    const cardW = 760;
+    const cardH = 440;
+    const cx = (W - cardW) / 2;
+    const cy = (H - cardH) / 2;
+
+    ctx.fillStyle = "rgba(10, 26, 22, 0.97)";
+    ctx.strokeStyle = pal.tideFlood;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(cx, cy, cardW, cardH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pal.tideFlood;
+    ctx.font = "bold 12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(level.code + " · HOW TO PLAY BRIEFING", W / 2, cy + 34);
+
+    ctx.fillStyle = pal.brassLight;
+    ctx.font = "bold 26px 'Georgia', serif";
+    ctx.fillText(level.title, W / 2, cy + 68);
+
+    const isL2 = level.lanes.length > 1;
+    const points = [
+      {
+        tag: "1. DIAL CALIPER WIDTH",
+        text: "Adjust jaws with W/S, ↑/↓, Mouse Wheel, or Drag (±" + level.toleranceMm.toFixed(1) + " mm tolerance). Hold Shift for ±2.0 mm jumps.",
+        color: pal.amberGold
+      },
+      {
+        tag: "2. CLAMP IN THE GATE",
+        text: "When a specimen enters the amber caliper bracket, press SPACE or Click the caliper to sort it. Narrower jaws cause a Jaw Jam!",
+        color: pal.emeraldGood
+      },
+      {
+        tag: "3. TIME EBB & FLOOD TIDES",
+        text: "Every " + level.tideIntervalSec.toFixed(1) + "s the tide reverses between Flood (L → R) and Ebb (R → L). Watch the top Tide Dial warning!",
+        color: pal.tideFlood
+      },
+      {
+        tag: "4. FREEZE FOR SPORE CLOUDS",
+        text: isL2
+          ? "Do NOT adjust or clamp while violet Spore-Drift clouds overlap a caliper! Pre-align ahead of the plume."
+          : "First 3 sorts are spore-free! Once spores cycle, never adjust or clamp while a violet cloud overlaps your caliper.",
+        color: pal.sporeGlow
+      }
+    ];
+
+    if (isL2) {
+      points.push({
+        tag: "5. SPLIT-LANE STRATEGY",
+        text: "Press 1 / 2 / TAB (or click a lane) to switch Upper (Fine) & Lower (Broad) calipers. Exact mm tags reveal inside the lens!",
+        color: pal.brassLight
+      });
+    }
+
+    const startY = cy + 102;
+    const rowStep = isL2 ? 50 : 60;
+    points.forEach(function (pt, idx) {
+      const py = startY + idx * rowStep;
+      ctx.fillStyle = "rgba(16, 38, 32, 0.88)";
+      ctx.strokeStyle = "rgba(212, 162, 89, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(cx + 34, py, cardW - 68, rowStep - 8, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = pt.color;
+      ctx.font = "bold 12px 'Segoe UI', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(pt.tag, cx + 48, py + 18);
+
+      ctx.fillStyle = pal.parchment;
+      ctx.font = "12px 'Segoe UI', sans-serif";
+      ctx.fillText(pt.text, cx + 48, py + 35);
+    });
+
+    const btnY = cy + cardH - 72;
+    drawOverlayButton(
+      ctx,
+      buttons,
+      W / 2 - 220,
+      btnY,
+      230,
+      46,
+      state.levelElapsedSec > 0 ? "RESUME SORTING [SPACE]" : "BEGIN SORTING [SPACE]",
+      "rgba(24, 84, 62, 0.96)",
+      pal.emeraldGood,
+      pal.parchment,
+      function () {
+        state.mode = "playing";
+        if (HC.AUDIO && HC.AUDIO.ensureContext) HC.AUDIO.ensureContext();
+      }
+    );
+
+    drawOverlayButton(
+      ctx,
+      buttons,
+      W / 2 + 26,
+      btnY,
+      194,
+      46,
+      "TITLE MENU",
+      "rgba(22, 34, 30, 0.95)",
+      pal.brassBase,
+      pal.parchment,
+      function () {
+        state.mode = "title";
+      }
+    );
+
+    if (HC.INPUT && HC.INPUT.registerButtons) {
+      HC.INPUT.registerButtons(buttons);
+    }
+    ctx.restore();
+  }
+
   function draw(ctx, state, level) {
     if (state.mode === "title") {
       drawTitleOverlay(ctx, state);
+    } else if (state.mode === "briefing") {
+      drawBriefingPopup(ctx, state, level);
     } else if (
       state.mode === "level_complete" ||
       state.mode === "victory" ||
@@ -369,6 +500,7 @@
   HC.OVERLAYS = {
     drawOverlayButton: drawOverlayButton,
     drawTitleOverlay: drawTitleOverlay,
+    drawBriefingPopup: drawBriefingPopup,
     drawOutcomeOverlay: drawOutcomeOverlay,
     wrapText: wrapText,
     draw: draw
