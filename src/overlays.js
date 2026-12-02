@@ -1,0 +1,189 @@
+(function (global) {
+  "use strict";
+
+  const HC = (global.HerbariumCaliper = global.HerbariumCaliper || {});
+
+  function drawOverlayButton(ctx, buttons, x, y, w, h, label, bgColor, borderColor, textColor, onClick) {
+    ctx.fillStyle = bgColor;
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = textColor;
+    ctx.font = "bold 15px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + w / 2, y + h / 2);
+
+    buttons.push({ x: x, y: y, w: w, h: h, onClick: onClick });
+  }
+
+  function drawTitleOverlay(ctx, state) {
+    const cfg = HC.CONFIG;
+    const pal = cfg.PALETTE;
+    const W = cfg.WIDTH;
+    const H = cfg.HEIGHT;
+    const buttons = [];
+
+    ctx.save();
+    ctx.fillStyle = "rgba(5, 14, 12, 0.84)";
+    ctx.fillRect(0, 0, W, H);
+
+    // Conservatory brass card
+    const cardW = 820;
+    const cardH = 500;
+    const cx = (W - cardW) / 2;
+    const cy = (H - cardH) / 2;
+
+    ctx.fillStyle = "rgba(10, 26, 22, 0.96)";
+    ctx.strokeStyle = pal.brassBase;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(cx, cy, cardW, cardH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pal.tideFlood;
+    ctx.font = "bold 12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("EDUCATIONAL · HARD · PRESSED-FLORA CALIPER", W / 2, cy + 40);
+
+    ctx.fillStyle = pal.brassLight;
+    ctx.font = "bold 42px 'Georgia', serif";
+    ctx.fillText("HERBARIUM CALIPER", W / 2, cy + 88);
+
+    ctx.fillStyle = pal.parchment;
+    ctx.font = "15px 'Segoe UI', sans-serif";
+    ctx.fillText(
+      "Operate precision brass calipers inside botanical glass conservatories.",
+      W / 2,
+      cy + 132
+    );
+    ctx.fillText(
+      "Sort incoming pressed flora by exact millimeter tolerances as Ebb & Flood tides reverse.",
+      W / 2,
+      cy + 156
+    );
+
+    // Three educational mechanic pillars
+    const cards = [
+      {
+        title: "1. EXACT TOLERANCE",
+        body: "Dial jaw aperture (W/S or Wheel) to specimen width (±1.0mm L1 / ±0.5mm L2) and Clamp [SPACE].",
+        color: pal.amberGold
+      },
+      {
+        title: "2. EBB & FLOOD TIDES",
+        body: "Watch the Tide Dial. Currents reverse between Left→Right (Flood) and Right→Left (Ebb).",
+        color: pal.tideFlood
+      },
+      {
+        title: "3. SPORE-DRIFT TIMING",
+        body: "Never adjust or clamp while violet spore clouds overlap a caliper — hold steady until clean!",
+        color: pal.sporeGlow
+      }
+    ];
+
+    cards.forEach(function (item, idx) {
+      const boxW = 240;
+      const boxX = cx + 34 + idx * 256;
+      const boxY = cy + 196;
+      ctx.fillStyle = "rgba(16, 38, 32, 0.9)";
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, 134, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = item.color;
+      ctx.font = "bold 13px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(item.title, boxX + boxW / 2, boxY + 26);
+
+      ctx.fillStyle = pal.parchmentMuted;
+      ctx.font = "12px 'Segoe UI', sans-serif";
+      wrapText(ctx, item.body, boxX + boxW / 2, boxY + 54, boxW - 24, 18);
+    });
+
+    // Action Buttons
+    drawOverlayButton(
+      ctx,
+      buttons,
+      W / 2 - 230,
+      cy + 372,
+      215,
+      50,
+      "START LEVEL 1 (TUTORIAL)",
+      "rgba(24, 84, 62, 0.95)",
+      pal.emeraldGood,
+      pal.parchment,
+      function () {
+        HC.INPUT.startLevel(state, 0, false);
+      }
+    );
+
+    drawOverlayButton(
+      ctx,
+      buttons,
+      W / 2 + 15,
+      cy + 372,
+      215,
+      50,
+      "PLAY LEVEL 2 (SPLIT LANES)",
+      "rgba(52, 42, 18, 0.95)",
+      pal.brassLight,
+      pal.brassLight,
+      function () {
+        HC.INPUT.startLevel(state, 1, false);
+      }
+    );
+
+    ctx.fillStyle = pal.parchmentMuted;
+    ctx.font = "12px 'Consolas', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      "Controls: W/S or ↑/↓ (Shift=Coarse) · Wheel/Drag · Space/Click=Clamp · 1/2/Tab=Lane · R=Restart",
+      W / 2,
+      cy + 462
+    );
+
+    if (HC.INPUT && HC.INPUT.registerButtons) {
+      HC.INPUT.registerButtons(buttons);
+    }
+    ctx.restore();
+  }
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+    const words = text.split(" ");
+    let line = "";
+    let curY = y;
+    for (let i = 0; i < words.length; i++) {
+      const test = line + words[i] + " ";
+      if (ctx.measureText(test).width > maxWidth && i > 0) {
+        ctx.fillText(line.trim(), x, curY);
+        line = words[i] + " ";
+        curY += lineHeight;
+      } else {
+        line = test;
+      }
+    }
+    if (line.trim()) ctx.fillText(line.trim(), x, curY);
+  }
+
+  function draw(ctx, state, level) {
+    if (state.mode === "title") {
+      drawTitleOverlay(ctx, state);
+    }
+  }
+
+  HC.OVERLAYS = {
+    drawOverlayButton: drawOverlayButton,
+    drawTitleOverlay: drawTitleOverlay,
+    wrapText: wrapText,
+    draw: draw
+  };
+})(typeof window !== "undefined" ? window : globalThis);
