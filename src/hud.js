@@ -142,12 +142,145 @@
     ctx.restore();
   }
 
+  function drawButton(ctx, buttons, x, y, w, h, label, accentColor, onClick) {
+    const pal = HC.CONFIG.PALETTE;
+    ctx.fillStyle = "rgba(16, 40, 34, 0.94)";
+    ctx.strokeStyle = accentColor || pal.brassBase;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pal.parchment;
+    ctx.font = "bold 12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + w / 2, y + h / 2);
+
+    buttons.push({ x: x, y: y, w: w, h: h, onClick: onClick });
+  }
+
+  function drawBottomBar(ctx, state, level) {
+    const cfg = HC.CONFIG;
+    const pal = cfg.PALETTE;
+    const W = cfg.WIDTH;
+    const H = cfg.HEIGHT;
+    const barY = H - cfg.BOTTOM_BAR_HEIGHT;
+    const buttons = [];
+
+    ctx.save();
+    ctx.fillStyle = "rgba(7, 18, 15, 0.94)";
+    ctx.fillRect(0, barY, W, cfg.BOTTOM_BAR_HEIGHT);
+    ctx.strokeStyle = "rgba(212, 162, 89, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, barY);
+    ctx.lineTo(W, barY);
+    ctx.stroke();
+
+    const cal = state.calipers[state.activeLaneIndex] || state.calipers[0];
+    if (cal) {
+      // Active Caliper Vernier Readout
+      ctx.fillStyle = pal.parchmentMuted;
+      ctx.font = "600 10px 'Segoe UI', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(
+        "ACTIVE CALIPER · " + cal.label + " (±" + level.toleranceMm.toFixed(1) + " mm)",
+        22,
+        barY + 20
+      );
+
+      ctx.fillStyle = cal.sporeExposed ? pal.sporeGlow : pal.brassLight;
+      ctx.font = "bold 24px 'Consolas', monospace";
+      ctx.fillText(cal.targetApertureMm.toFixed(1) + " mm", 22, barY + 52);
+
+      // Spore cycle status pill
+      const sporeText = !state.sporeSpawner.active
+        ? "SPORES: TUTORIAL SAFE (" + Math.max(0, (level.sporeGraceUntilSorted || 0) - state.sortedCount) + " left)"
+        : cal.sporeExposed
+          ? "SPORE OVERLAP — HOLD!"
+          : "SPORE CYCLE: CLEAN WINDOW";
+      const sporeColor = !state.sporeSpawner.active
+        ? pal.emeraldGood
+        : cal.sporeExposed
+          ? pal.sporeGlow
+          : pal.tideFlood;
+
+      ctx.fillStyle = "rgba(12, 28, 24, 0.9)";
+      ctx.strokeStyle = sporeColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(172, barY + 34, 218, 30, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = sporeColor;
+      ctx.font = "bold 11px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(sporeText, 172 + 109, barY + 49);
+    }
+
+    // Interactive Vernier & Clamp Buttons
+    if (state.mode === "playing") {
+      const btnY = barY + 22;
+      drawButton(ctx, buttons, 412, btnY, 64, 40, "-2.0", pal.brassDark, function () {
+        HC.CALIPER.adjustActiveAperture(state, -cfg.COARSE_STEP_MM);
+      });
+      drawButton(ctx, buttons, 484, btnY, 64, 40, "-0.5", pal.brassBase, function () {
+        HC.CALIPER.adjustActiveAperture(state, -cfg.FINE_STEP_MM);
+      });
+      drawButton(ctx, buttons, 558, btnY, 152, 40, "CLAMP [SPACE]", pal.emeraldGood, function () {
+        HC.CALIPER.triggerClamp(state, state.activeLaneIndex);
+      });
+      drawButton(ctx, buttons, 720, btnY, 64, 40, "+0.5", pal.brassBase, function () {
+        HC.CALIPER.adjustActiveAperture(state, cfg.FINE_STEP_MM);
+      });
+      drawButton(ctx, buttons, 792, btnY, 64, 40, "+2.0", pal.brassDark, function () {
+        HC.CALIPER.adjustActiveAperture(state, cfg.COARSE_STEP_MM);
+      });
+
+      if (level.lanes.length > 1) {
+        drawButton(ctx, buttons, 876, btnY, 130, 40, "LANE [TAB]", pal.tideFlood, function () {
+          HC.CALIPER.cycleLane(state);
+        });
+      }
+
+      drawButton(ctx, buttons, W - 216, btnY, 102, 40, "RESTART [R]", pal.amberGold, function () {
+        HC.INPUT.startLevel(state, state.levelIndex, state.levelIndex > 0);
+      });
+      drawButton(
+        ctx,
+        buttons,
+        W - 104,
+        btnY,
+        84,
+        40,
+        state.ui.muted ? "MUTED" : "AUDIO",
+        pal.parchmentMuted,
+        function () {
+          state.ui.muted = !state.ui.muted;
+          if (HC.AUDIO && HC.AUDIO.setMuted) HC.AUDIO.setMuted(state.ui.muted);
+        }
+      );
+
+      if (HC.INPUT && HC.INPUT.registerButtons) {
+        HC.INPUT.registerButtons(buttons);
+      }
+    }
+
+    ctx.restore();
+  }
+
   function draw(ctx, state, level) {
     drawTopHud(ctx, state, level);
+    drawBottomBar(ctx, state, level);
   }
 
   HC.HUD = {
     drawTopHud: drawTopHud,
+    drawBottomBar: drawBottomBar,
     draw: draw
   };
 })(typeof window !== "undefined" ? window : globalThis);
