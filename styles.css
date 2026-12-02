@@ -1,0 +1,61 @@
+:root {
+  --bg-deep: #071310;
+  --bg-glass: #0e201b;
+  --brass-gold: #d4a259;
+  --brass-dim: #7b5d33;
+  --parchment: #f4ecd8;
+  --spore-violet: #c57bff;
+  --tide-teal: #4de0c8;
+  --danger-coral: #ff6b6b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #122a23 0%, #071310 72%, #030907 100%);
+  color: var(--parchment);
+  font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.conservatory-stage {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+#gameCanvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  border: 2px solid rgba(212, 162, 89, 0.45);
+  border-radius: 10px;
+  background: var(--bg-glass);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.7),
+    inset 0 0 40px rgba(77, 224, 200, 0.08);
+  outline: none;
+  cursor: crosshair;
+}
+
+#gameCanvas:focus-visible {
+  border-color: var(--tide-teal);
+  box-shadow:
+    0 0 0 3px rgba(77, 224, 200, 0.35),
+    0 24px 64px rgba(0, 0, 0, 0.7);
+}
