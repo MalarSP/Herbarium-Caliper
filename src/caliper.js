@@ -3,6 +3,23 @@
 
   const HC = (global.HerbariumCaliper = global.HerbariumCaliper || {});
 
+  function selectLane(state, laneIndex) {
+    if (state.mode !== "playing") return false;
+    if (laneIndex < 0 || laneIndex >= state.calipers.length) return false;
+    if (state.activeLaneIndex === laneIndex) return false;
+    state.activeLaneIndex = laneIndex;
+    if (HC.AUDIO && HC.AUDIO.playTone) {
+      HC.AUDIO.playTone(laneIndex === 0 ? 640 : 480, 0.06, "sine", 0.05, laneIndex === 0 ? 740 : 410);
+    }
+    return true;
+  }
+
+  function cycleLane(state) {
+    if (!state.calipers.length) return false;
+    const nextIdx = (state.activeLaneIndex + 1) % state.calipers.length;
+    return selectLane(state, nextIdx);
+  }
+
   function clampAperture(mm) {
     const cfg = HC.CONFIG;
     const clamped = Math.max(cfg.MIN_APERTURE_MM, Math.min(cfg.MAX_APERTURE_MM, mm));
@@ -240,6 +257,8 @@
   }
 
   HC.CALIPER = {
+    selectLane: selectLane,
+    cycleLane: cycleLane,
     clampAperture: clampAperture,
     adjustActiveAperture: adjustActiveAperture,
     setApertureDirect: setApertureDirect,

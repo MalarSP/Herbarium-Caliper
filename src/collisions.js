@@ -5,7 +5,16 @@
 
   function spawnSpecimen(state, level) {
     const cfg = HC.CONFIG;
-    const laneIdx = Math.floor(Math.random() * level.lanes.length);
+    // Alternate/balance lanes in dual-lane Level 2 so both targets stay active
+    let laneIdx = 0;
+    if (level.lanes.length > 1) {
+      const counts = level.lanes.map(function (_, idx) {
+        return state.specimens.filter(function (sp) {
+          return !sp.sorted && !sp.jammed && sp.laneIndex === idx;
+        }).length;
+      });
+      laneIdx = counts[0] <= counts[1] ? (counts[0] === counts[1] ? Math.floor(Math.random() * 2) : 0) : 1;
+    }
     const lane = level.lanes[laneIdx];
 
     // Prevent spawning right on top of an existing specimen near the entry gate
