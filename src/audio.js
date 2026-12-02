@@ -67,12 +67,54 @@
     }
   }
 
+  function playJamCollision() {
+    playTone(170, 0.19, "sawtooth", 0.09, 78);
+    setTimeout(function () {
+      playTone(125, 0.18, "square", 0.06, 65);
+    }, 45);
+  }
+
+  function playSporeWarning() {
+    playTone(310, 0.24, "sine", 0.07, 230);
+    setTimeout(function () {
+      playTone(255, 0.22, "sine", 0.06, 195);
+    }, 90);
+  }
+
+  function playTideReversal(nextPhase) {
+    if (nextPhase === "flood") {
+      playTone(220, 0.28, "sine", 0.08, 390);
+    } else {
+      playTone(390, 0.28, "sine", 0.08, 220);
+    }
+  }
+
+  function playOutcome(won) {
+    if (won) {
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (note, idx) {
+        setTimeout(function () {
+          playTone(note, 0.28, "triangle", 0.09, note * 1.02);
+        }, idx * 95);
+      });
+    } else {
+      [293.66, 261.63, 220.0, 164.81].forEach(function (note, idx) {
+        setTimeout(function () {
+          playTone(note, 0.3, "sawtooth", 0.07, note * 0.92);
+        }, idx * 110);
+      });
+    }
+  }
+
   HC.AUDIO = {
     ensureContext: ensureContext,
     setMuted: setMuted,
     isMuted: isMuted,
     playTone: playTone,
     playCaliperTick: playCaliperTick,
-    playSortSuccess: playSortSuccess
+    playSortSuccess: playSortSuccess,
+    playJamCollision: playJamCollision,
+    playSporeWarning: playSporeWarning,
+    playTideReversal: playTideReversal,
+    playOutcome: playOutcome
   };
 })(typeof window !== "undefined" ? window : globalThis);
