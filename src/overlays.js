@@ -189,8 +189,8 @@
     ctx.fillStyle = "rgba(5, 14, 12, 0.84)";
     ctx.fillRect(0, 0, W, H);
 
-    const cardW = 680;
-    const cardH = 400;
+    const cardW = 720;
+    const cardH = 446;
     const cx = (W - cardW) / 2;
     const cy = (H - cardH) / 2;
 
@@ -213,7 +213,7 @@
           ? level.code + " COMPLETE"
           : level.code + " FAILED",
       W / 2,
-      cy + 40
+      cy + 36
     );
 
     ctx.fillStyle = pal.parchment;
@@ -225,7 +225,7 @@
           ? "SPECIMEN QUOTA ARCHIVED"
           : "CONSERVATORY BREACH",
       W / 2,
-      cy + 84
+      cy + 78
     );
 
     ctx.fillStyle = pal.parchmentMuted;
@@ -235,46 +235,61 @@
       : isLevelComplete
         ? "Tutorial calibration complete. Prepare for split-lane dual targets and ±0.5 mm tolerances!"
         : state.loseReason || "Calibrate tighter tolerances and avoid adjusting inside spore-drift clouds.";
-    wrapText(ctx, summaryText, W / 2, cy + 122, cardW - 80, 20);
+    wrapText(ctx, summaryText, W / 2, cy + 114, cardW - 80, 20);
 
-    // Quick telemetry strip
-    const meanErr =
-      state.analytics.attempts > 0
-        ? (state.analytics.totalAbsErrorMm / state.analytics.attempts).toFixed(2) + " mm"
-        : "—";
-
+    // Educational precision breakdown via HC.STATE.computeAccuracyReport
+    const report = HC.STATE.computeAccuracyReport(state);
     const metrics = [
+      { k: "GRADE", v: report.grade },
       { k: "SORTED", v: state.sortedCount + " / " + level.quota },
-      { k: "SCORE", v: String(state.score + state.totalScore) },
-      { k: "MEAN ERROR", v: meanErr },
-      { k: "BEST STREAK", v: "×" + Math.max(1, state.bestStreak) }
+      { k: "MEAN ERROR", v: report.attempts > 0 ? report.meanErrorMm.toFixed(2) + "mm" : "—" },
+      { k: "EXACT RATE", v: report.attempts > 0 ? Math.round(report.exactRatePct) + "%" : "—" },
+      { k: "SPORE HITS", v: String(report.sporeIncidents) }
     ];
 
     metrics.forEach(function (m, idx) {
-      const mx = cx + 52 + idx * 148;
-      const my = cy + 186;
+      const mx = cx + 32 + idx * 132;
+      const my = cy + 168;
       ctx.fillStyle = "rgba(16, 38, 32, 0.9)";
       ctx.strokeStyle = "rgba(212, 162, 89, 0.35)";
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(mx, my, 134, 68, 8);
+      ctx.roundRect(mx, my, 122, 68, 8);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = pal.parchmentMuted;
       ctx.font = "600 10px 'Segoe UI', sans-serif";
-      ctx.fillText(m.k, mx + 67, my + 22);
-      ctx.fillStyle = pal.amberGold;
+      ctx.fillText(m.k, mx + 61, my + 22);
+      ctx.fillStyle = m.k === "GRADE" ? pal.emeraldGood : pal.amberGold;
       ctx.font = "bold 18px 'Consolas', monospace";
-      ctx.fillText(m.v, mx + 67, my + 48);
+      ctx.fillText(m.v, mx + 61, my + 48);
     });
+
+    // Botanical specimen breakdown strip
+    const speciesSummary = Object.keys(state.analytics.sortedBySpecies)
+      .map(function (id) {
+        const sp = HC.SPECIMENS.CATALOG.find(function (c) {
+          return c.id === id;
+        });
+        return (sp ? sp.name : id) + ": " + state.analytics.sortedBySpecies[id];
+      })
+      .join("  ·  ");
+
+    ctx.fillStyle = pal.parchmentMuted;
+    ctx.font = "12px 'Segoe UI', sans-serif";
+    ctx.fillText(
+      speciesSummary ? "Archived Flora: " + speciesSummary : "No flora specimens archived this attempt.",
+      W / 2,
+      cy + 272
+    );
 
     if (isLevelComplete) {
       drawOverlayButton(
         ctx,
         buttons,
         W / 2 - 215,
-        cy + 298,
+        cy + 332,
         200,
         48,
         "NEXT: LEVEL 2 [SPACE]",
@@ -289,7 +304,7 @@
         ctx,
         buttons,
         W / 2 + 15,
-        cy + 298,
+        cy + 332,
         200,
         48,
         "REPLAY LEVEL 1 [R]",
@@ -305,7 +320,7 @@
         ctx,
         buttons,
         W / 2 - 215,
-        cy + 298,
+        cy + 332,
         200,
         48,
         isVictory ? "PLAY AGAIN [SPACE]" : "RETRY LEVEL [SPACE]",
@@ -320,7 +335,7 @@
         ctx,
         buttons,
         W / 2 + 15,
-        cy + 298,
+        cy + 332,
         200,
         48,
         "TITLE MENU",
