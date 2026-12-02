@@ -64,6 +64,110 @@
     }
   }
 
+  function evaluateTolerance(apertureMm, specimenWidthMm, level) {
+    const diffMm = apertureMm - specimenWidthMm;
+    const absErrorMm = Math.abs(diffMm);
+    const within = absErrorMm <= level.toleranceMm + 1e-6;
+    const exact = absErrorMm <= (level.exactThresholdMm || 0.25) + 1e-6;
+    return {
+      diffMm: diffMm,
+      absErrorMm: absErrorMm,
+      within: within,
+      exact: exact
+    };
+  }
+
+  function attemptClampSort(state, cal) {
+    const level = HC.LEVELS.getLevelConfig(state.levelIndex);
+    const cfg = HC.CONFIG;
+
+    let best = null;
+    let bestDist = Infinity;
+    state.specimens.forEach(function (sp) {
+      if (sp.sorted || sp.jammed || sp.laneIndex !== cal.laneIndex) return;
+      const dist = Math.abs(sp.x - cal.x);
+      if (dist <= 48 && dist < bestDist) {
+        best = sp;
+        bestDist = dist;
+      }
+    });
+
+    if (!best) return false;
+
+    const res = evaluateTolerance(cal.targetApertureMm, best.widthMm, level);
+    state.analytics.attempts += 1;
+    state.analytics.totalAbsErrorMm += res.absErrorMm;
+
+    if (res.within) {
+      best.sorted = true;
+      state.sortedCount += 1;
+      state.streak += 1;
+      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+      state.analytics.withinToleranceHits += 1;
+      if (res.exact) state.analytics.exactHits += 1;
+      state.analytics.sortedBySpecies[best.speciesId] =
+        (state.analytics.sortedBySpecies[best.speciesId] || 0) + 1;
+
+      const basePts = res.exact ? 180 : 110;
+      const streakMult = 1 + Math.min(state.streak - 1, 6) * 0.2;
+      const gained = Math.round(basePts * streakMult);
+      state.score += gained;
+      cal.successFlash = 0.28;
+
+      if (state.tutorial && state.tutorial.enabled && !state.tutorial.firstSorted) {
+        state.tutorial.firstSorted = true;
+        state.tutorial.message =
+          "GREAT! Sort " +
+          level.sporeGraceUntilSorted +
+          " specimens to calibrate before spore-drift contamination begins cycling.";
+      }
+
+      if (HC.AUDIO && HC.AUDIO.playSortSuccess) {
+        HC.AUDIO.playSortSuccess(res.exact, state.streak);
+      }
+      if (HC.PARTICLES && HC.PARTICLES.spawnSortBurst) {
+        HC.PARTICLES.spawnSortBurst(cal.x, cal.y, best.color, res.exact);
+      }
+      if (HC.PARTICLES && HC.PARTICLES.addPopup) {
+        const tag = res.exact ? "EXACT! +" + gained : "SORTED +" + gained;
+        HC.PARTICLES.addPopup(
+          cal.x,
+          cal.y - 54,
+          tag,
+          res.exact ? cfg.PALETTE.amberGold : cfg.PALETTE.emeraldGood,
+          1.15
+        );
+      }
+      return true;
+    }
+
+    // Out-of-tolerance clamp bruise
+    best.jammed = true;
+    best.opacity = 0.45;
+    state.streak = 0;
+    state.analytics.jams += 1;
+    state.integrity = Math.max(0, state.integrity - cfg.BAD_TOLERANCE_INTEGRITY_LOSS);
+    cal.jamFlash = 0.32;
+    state.shake = { intensity: 8, duration: 0.22 };
+
+    const sign = res.diffMm > 0 ? "+" : "";
+    if (HC.AUDIO && HC.AUDIO.playJamCollision) HC.AUDIO.playJamCollision();
+    if (HC.PARTICLES && HC.PARTICLES.spawnJamSparks) {
+      HC.PARTICLES.spawnJamSparks(cal.x, cal.y);
+    }
+    if (HC.PARTICLES && HC.PARTICLES.addPopup) {
+      HC.PARTICLES.addPopup(
+        cal.x,
+        cal.y - 54,
+        "OUT OF TOL (" + sign + res.diffMm.toFixed(1) + " mm)",
+        cfg.PALETTE.dangerCoral,
+        1.25
+      );
+    }
+    return false;
+  }
+
   function updateSpecimens(state, level, dt) {
     updateSpawner(state, level, dt);
 
@@ -87,11 +191,52 @@
       sp.y = sp.baseY + Math.sin(sp.bobPhase) * (sp.sorted ? 1.5 : 3.5);
 
       if (cal) {
-        sp.inLens = Math.abs(sp.x - cal.x) <= 132;
+        const distToCal = Math.abs(sp.x - cal.x);
+        sp.inLens = distToCal <= 132;
+
+        // Check physical jaw jam collision if aperture is narrower than specimen minus tolerance
+        if (!sp.sorted && !sp.jammed && distToCal <= 24) {
+          sp.passedCaliper = true;
+          if (cal.targetApertureMm < sp.widthMm - level.toleranceMm - 1e-6) {
+            sp.jammed = true;
+            sp.opacity = 0.4;
+            state.streak = 0;
+            state.analytics.attempts += 1;
+            state.analytics.jams += 1;
+            state.integrity = Math.max(0, state.integrity - cfg.JAM_INTEGRITY_LOSS);
+            cal.jamFlash = 0.35;
+            state.shake = { intensity: 9, duration: 0.25 };
+            if (HC.AUDIO && HC.AUDIO.playJamCollision) HC.AUDIO.playJamCollision();
+            if (HC.PARTICLES && HC.PARTICLES.spawnJamSparks) {
+              HC.PARTICLES.spawnJamSparks(cal.x, cal.y);
+            }
+            if (HC.PARTICLES && HC.PARTICLES.addPopup) {
+              HC.PARTICLES.addPopup(
+                cal.x,
+                cal.y - 54,
+                "JAW JAM! (" + sp.widthMm.toFixed(1) + " mm)",
+                cfg.PALETTE.dangerCoral,
+                1.2
+              );
+            }
+          }
+        }
+
+        // Missed specimen that passed through the caliper gate unsorted
+        if (!sp.sorted && !sp.jammed && sp.passedCaliper && distToCal > 66) {
+          sp.jammed = true;
+          sp.opacity = 0.5;
+          state.streak = 0;
+          state.analytics.missed += 1;
+          state.integrity = Math.max(0, state.integrity - cfg.MISSED_INTEGRITY_LOSS);
+          if (HC.PARTICLES && HC.PARTICLES.addPopup) {
+            HC.PARTICLES.addPopup(cal.x, cal.y - 46, "MISSED SPECIMEN", cfg.PALETTE.tideWarn, 1.0);
+          }
+        }
       }
 
-      if (sp.sorted) {
-        sp.opacity = Math.max(0.25, sp.opacity - dt * 0.7);
+      if (sp.sorted || sp.jammed) {
+        sp.opacity = Math.max(0.2, sp.opacity - dt * 0.75);
       }
 
       // Clean up once specimen exits the conservatory flume
@@ -102,6 +247,8 @@
   }
 
   HC.COLLISIONS = {
+    evaluateTolerance: evaluateTolerance,
+    attemptClampSort: attemptClampSort,
     spawnSpecimen: spawnSpecimen,
     updateSpawner: updateSpawner,
     updateSpecimens: updateSpecimens
