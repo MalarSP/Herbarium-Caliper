@@ -106,12 +106,146 @@
     });
   }
 
+  function drawCalipers(ctx, state, level) {
+    const cfg = HC.CONFIG;
+    const pal = cfg.PALETTE;
+
+    state.calipers.forEach(function (cal, idx) {
+      const isActive = idx === state.activeLaneIndex;
+      const isHovered = idx === state.ui.hoveredCaliperIndex;
+      const halfSpanPx = (cal.apertureMm * cfg.MM_TO_PX) / 2;
+      const clampSqueeze = cal.clamping ? Math.sin((cal.clampTimer / cfg.CLAMP_DURATION_SEC) * Math.PI) * 5 : 0;
+      const jawGapHalf = Math.max(4, halfSpanPx - clampSqueeze);
+      const tolPx = level.toleranceMm * cfg.MM_TO_PX;
+
+      ctx.save();
+      ctx.translate(cal.x, cal.y);
+
+      // Spore danger aura on caliper housing
+      if (cal.sporeExposed) {
+        ctx.fillStyle = "rgba(197, 123, 255, " + (0.16 + Math.sin(state.elapsedSec * 9) * 0.08) + ")";
+        ctx.beginPath();
+        ctx.arc(0, 0, 74, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Active selection bracket
+      if (isActive || isHovered) {
+        ctx.strokeStyle = cal.sporeExposed
+          ? pal.sporeGlow
+          : isActive
+            ? pal.tideFlood
+            : "rgba(240, 201, 125, 0.5)";
+        ctx.lineWidth = isActive ? 2.5 : 1.5;
+        ctx.setLineDash([7, 5]);
+        ctx.strokeRect(-48, -cal.laneHeight / 2 + 6, 96, cal.laneHeight - 12);
+        ctx.setLineDash([]);
+      }
+
+      // Vertical brass vernier spine & graduated millimeter ruler
+      const spineX = 34;
+      const maxHalfPx = (cfg.MAX_APERTURE_MM * cfg.MM_TO_PX) / 2;
+      ctx.fillStyle = "rgba(26, 22, 16, 0.85)";
+      ctx.fillRect(spineX - 5, -maxHalfPx - 12, 16, (maxHalfPx + 12) * 2);
+      ctx.strokeStyle = pal.brassDark;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(spineX - 5, -maxHalfPx - 12, 16, (maxHalfPx + 12) * 2);
+
+      // Millimeter tick marks mirrored from center (5mm major ticks)
+      for (let mm = 10; mm <= 40; mm += 5) {
+        const yOff = (mm * cfg.MM_TO_PX) / 2;
+        const isMajor = mm % 10 === 0;
+        ctx.strokeStyle = isMajor ? pal.brassLight : "rgba(212, 162, 89, 0.5)";
+        ctx.lineWidth = isMajor ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(spineX - 4, -yOff);
+        ctx.lineTo(spineX + (isMajor ? 6 : 2), -yOff);
+        ctx.moveTo(spineX - 4, yOff);
+        ctx.lineTo(spineX + (isMajor ? 6 : 2), yOff);
+        ctx.stroke();
+      }
+
+      // Tolerance band indicator inside caliper gap
+      ctx.strokeStyle = cal.successFlash > 0
+        ? pal.emeraldGood
+        : cal.jamFlash > 0
+          ? pal.dangerCoral
+          : "rgba(90, 228, 150, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeRect(-26, -jawGapHalf - tolPx / 2, 52, (jawGapHalf + tolPx / 2) * 2);
+      ctx.setLineDash([]);
+
+      // Draw Upper & Lower Brass Pressed-Flora Caliper Jaws
+      const jawColor = cal.jamFlash > 0
+        ? pal.dangerCoral
+        : cal.successFlash > 0
+          ? pal.emeraldGood
+          : cal.sporeExposed
+            ? pal.sporeGlow
+            : isActive
+              ? pal.brassLight
+              : pal.brassBase;
+
+      [-1, 1].forEach(function (sign) {
+        const tipY = sign * jawGapHalf;
+        ctx.fillStyle = jawColor;
+        ctx.strokeStyle = "#2b1d0c";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-26, tipY);
+        ctx.lineTo(32, tipY);
+        ctx.lineTo(32, tipY + sign * 12);
+        ctx.lineTo(-14, tipY + sign * 12);
+        ctx.lineTo(-26, tipY + sign * 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Botanical engraving accent on brass jaw
+        ctx.fillStyle = "#3a2810";
+        ctx.beginPath();
+        ctx.arc(10, tipY + sign * 6, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Digital/Vernier millimeter readout badge
+      const badgeY = -cal.laneHeight / 2 + 16;
+      ctx.fillStyle = "rgba(8, 22, 18, 0.92)";
+      ctx.strokeStyle = cal.sporeExposed ? pal.sporeGlow : isActive ? pal.brassLight : pal.brassDark;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-38, badgeY - 12, 76, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = cal.sporeExposed ? pal.sporeGlow : pal.parchment;
+      ctx.font = "bold 12px 'Consolas', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(cal.targetApertureMm.toFixed(1) + " mm", 0, badgeY - 1);
+
+      if (cal.sporeExposed) {
+        ctx.fillStyle = pal.sporeGlow;
+        ctx.font = "bold 10px 'Segoe UI', sans-serif";
+        ctx.fillText("HOLD! SPORES", 0, cal.laneHeight / 2 - 14);
+      } else if (isActive) {
+        ctx.fillStyle = "rgba(244, 236, 216, 0.65)";
+        ctx.font = "600 10px 'Segoe UI', sans-serif";
+        ctx.fillText("±" + level.toleranceMm.toFixed(1) + " mm TOL", 0, cal.laneHeight / 2 - 14);
+      }
+
+      ctx.restore();
+    });
+  }
+
   HC.CALIPER = {
     clampAperture: clampAperture,
     adjustActiveAperture: adjustActiveAperture,
     setApertureDirect: setApertureDirect,
     triggerClamp: triggerClamp,
-    update: update
+    update: update,
+    drawCalipers: drawCalipers
   };
 
   if (typeof module !== "undefined" && module.exports) {
