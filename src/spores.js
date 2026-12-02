@@ -43,7 +43,7 @@
         if (state.tutorial && state.tutorial.enabled && !state.tutorial.sporeCycleAnnounced) {
           state.tutorial.sporeCycleAnnounced = true;
           state.tutorial.message =
-            "SPORE-DRIFT CYCLING ACTIVE! Pre-align jaws before violet clouds cross a caliper — do NOT adjust or clamp inside spores!";
+            "Purple spore clouds coming! Don't adjust or clamp while a cloud touches the caliper.";
         }
       }
     }

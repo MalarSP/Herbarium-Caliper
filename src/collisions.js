@@ -133,9 +133,9 @@
       if (state.tutorial && state.tutorial.enabled && !state.tutorial.firstSorted) {
         state.tutorial.firstSorted = true;
         state.tutorial.message =
-          "GREAT! Sort " +
+          "Nice! Sort " +
           level.sporeGraceUntilSorted +
-          " specimens to calibrate before spore-drift contamination begins cycling.";
+          " plants to start the purple spore clouds.";
       }
 
       if (HC.AUDIO && HC.AUDIO.playSortSuccess) {

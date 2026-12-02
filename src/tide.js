@@ -31,11 +31,9 @@
     if (state.tutorial && state.tutorial.enabled && !state.tutorial.firstReversalSeen) {
       state.tutorial.firstReversalSeen = true;
       state.tutorial.message =
-        "TIDE REVERSED (" +
-        tide.phase.toUpperCase() +
-        ")! Specimens now flow from the " +
+        "Water changed direction! Plants now come from the " +
         (tide.phase === "ebb" ? "RIGHT" : "LEFT") +
-        " side.";
+        ".";
     }
 
     if (HC.AUDIO && HC.AUDIO.playTideReversal) {
@@ -123,41 +121,15 @@
       ctx.arc(lane.caliperX, lane.y, lensRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Lane label badge on left brass rail
-      ctx.save();
-      ctx.fillStyle = isActiveLane ? pal.brassLight : pal.parchmentMuted;
-      ctx.font = "600 11px 'Segoe UI', sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(
-        lane.label + (level.lanes.length > 1 ? "  [" + (idx + 1) + "]" : ""),
-        18,
-        top + 18
-      );
-      if (lane.targetBinRange) {
-        ctx.fillStyle = "rgba(244, 236, 216, 0.55)";
-        ctx.font = "11px 'Segoe UI', sans-serif";
-        ctx.fillText(lane.targetBinRange.label, 18, top + h - 9);
+      // Lane label only for dual-lane Level 2
+      if (level.lanes.length > 1) {
+        ctx.save();
+        ctx.fillStyle = isActiveLane ? pal.brassLight : pal.parchmentMuted;
+        ctx.font = "600 11px 'Segoe UI', sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("LANE " + (idx + 1) + (isActiveLane ? " (ACTIVE)" : ""), 18, top + 18);
+        ctx.restore();
       }
-      ctx.restore();
-      // Dual-target brass archive chutes on exit side of flume
-      const exitX = isFlood ? W - 64 : 8;
-      ctx.save();
-      ctx.fillStyle = "rgba(12, 34, 28, 0.85)";
-      ctx.strokeStyle = isActiveLane ? pal.brassLight : "rgba(212, 162, 89, 0.4)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(exitX, top + 12, 56, h - 24, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = flowColor;
-      ctx.font = "bold 9px 'Segoe UI', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("ARCHIVE", exitX + 28, lane.y - 6);
-      ctx.fillStyle = pal.parchmentMuted;
-      ctx.font = "9px 'Consolas', monospace";
-      ctx.fillText(isFlood ? "FLOOD" : "EBB", exitX + 28, lane.y + 9);
-      ctx.restore();
     });
 
     // Draw brass manifold linkage between split lanes in Level 2

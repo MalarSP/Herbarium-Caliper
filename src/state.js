@@ -156,7 +156,7 @@
       enabled: !!levelConfig.isTutorial,
       stage: 0,
       message: levelConfig.isTutorial
-        ? "TUTORIAL: Align brass caliper jaws (W/S or Wheel) to specimen mm width, then press SPACE or Click to clamp."
+        ? "Match plant size with W/S or Mouse Wheel, then press SPACE to clamp."
         : "",
       firstSorted: false,
       firstReversalSeen: false,

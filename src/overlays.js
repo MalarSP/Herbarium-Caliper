@@ -49,40 +49,35 @@
     ctx.fillStyle = pal.tideFlood;
     ctx.font = "bold 12px 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("EDUCATIONAL · HARD · PRESSED-FLORA CALIPER", W / 2, cy + 40);
+    ctx.fillText("PLANT MEASUREMENT GAME", W / 2, cy + 40);
 
     ctx.fillStyle = pal.brassLight;
     ctx.font = "bold 42px 'Georgia', serif";
     ctx.fillText("HERBARIUM CALIPER", W / 2, cy + 88);
 
     ctx.fillStyle = pal.parchment;
-    ctx.font = "15px 'Segoe UI', sans-serif";
+    ctx.font = "16px 'Segoe UI', sans-serif";
     ctx.fillText(
-      "Operate precision brass calipers inside botanical glass conservatories.",
+      "Measure floating plants and clamp them when they pass through the caliper.",
       W / 2,
-      cy + 132
-    );
-    ctx.fillText(
-      "Sort incoming pressed flora by exact millimeter tolerances as Ebb & Flood tides reverse.",
-      W / 2,
-      cy + 156
+      cy + 140
     );
 
-    // Three educational mechanic pillars
+    // Three simple gameplay rules
     const cards = [
       {
-        title: "1. EXACT TOLERANCE",
-        body: "Dial jaw aperture (W/S or Wheel) to specimen width (±1.0mm L1 / ±0.5mm L2) and Clamp [SPACE].",
+        title: "1. MATCH SIZE",
+        body: "Use W/S, Up/Down, or Mouse Wheel to match the plant's mm width. Press SPACE to clamp.",
         color: pal.amberGold
       },
       {
-        title: "2. EBB & FLOOD TIDES",
-        body: "Watch the Tide Dial. Currents reverse between Left→Right (Flood) and Right→Left (Ebb).",
+        title: "2. WATCH FLOW",
+        body: "The water flips between Left→Right and Right→Left. Watch the top Flow timer.",
         color: pal.tideFlood
       },
       {
-        title: "3. SPORE-DRIFT TIMING",
-        body: "Never adjust or clamp while violet spore clouds overlap a caliper — hold steady until clean!",
+        title: "3. PURPLE CLOUDS",
+        body: "Do NOT adjust or clamp while a purple cloud covers your caliper. Wait for it to pass!",
         color: pal.sporeGlow
       }
     ];
@@ -146,7 +141,7 @@
     ctx.font = "12px 'Consolas', monospace";
     ctx.textAlign = "center";
     ctx.fillText(
-      "Controls: W/S or ↑/↓ (Shift=Coarse) · Wheel/Drag · Space/Click=Clamp · 1/2/Tab=Lane · R=Restart",
+      "Keys: W/S or Arrows = Resize · Space = Clamp · 1/2/Tab = Switch Lane · R = Restart",
       W / 2,
       cy + 462
     );
@@ -365,8 +360,9 @@
     ctx.fillStyle = "rgba(4, 12, 10, 0.72)";
     ctx.fillRect(0, 0, W, H);
 
-    const cardW = 760;
-    const cardH = 440;
+    const isL2 = level.lanes.length > 1;
+    const cardW = 680;
+    const cardH = isL2 ? 410 : 365;
     const cx = (W - cardW) / 2;
     const cy = (H - cardH) / 2;
 
@@ -378,80 +374,75 @@
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = pal.tideFlood;
-    ctx.font = "bold 12px 'Segoe UI', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(level.code + " · HOW TO PLAY BRIEFING", W / 2, cy + 34);
-
     ctx.fillStyle = pal.brassLight;
-    ctx.font = "bold 26px 'Georgia', serif";
-    ctx.fillText(level.title, W / 2, cy + 68);
+    ctx.font = "bold 24px 'Georgia', serif";
+    ctx.textAlign = "center";
+    ctx.fillText(level.code + " — HOW TO PLAY", W / 2, cy + 44);
 
-    const isL2 = level.lanes.length > 1;
     const points = [
       {
-        tag: "1. DIAL CALIPER WIDTH",
-        text: "Adjust jaws with W/S, ↑/↓, Mouse Wheel, or Drag (±" + level.toleranceMm.toFixed(1) + " mm tolerance). Hold Shift for ±2.0 mm jumps.",
+        tag: "1. MATCH PLANT SIZE",
+        text: "Use W / S, Up / Down, or Mouse Wheel to set caliper width within ±" + level.toleranceMm.toFixed(1) + " mm.",
         color: pal.amberGold
       },
       {
-        tag: "2. CLAMP IN THE GATE",
-        text: "When a specimen enters the amber caliper bracket, press SPACE or Click the caliper to sort it. Narrower jaws cause a Jaw Jam!",
+        tag: "2. CLAMP INSIDE THE BOX",
+        text: "Press SPACE (or click the caliper) when the plant is inside the box.",
         color: pal.emeraldGood
       },
       {
-        tag: "3. TIME EBB & FLOOD TIDES",
-        text: "Every " + level.tideIntervalSec.toFixed(1) + "s the tide reverses between Flood (L → R) and Ebb (R → L). Watch the top Tide Dial warning!",
+        tag: "3. WATCH WATER DIRECTION",
+        text: "Water flips Left ↔ Right every " + level.tideIntervalSec.toFixed(0) + "s. Check the top Flow timer.",
         color: pal.tideFlood
       },
       {
-        tag: "4. FREEZE FOR SPORE CLOUDS",
+        tag: "4. STOP ON PURPLE CLOUDS",
         text: isL2
-          ? "Do NOT adjust or clamp while violet Spore-Drift clouds overlap a caliper! Pre-align ahead of the plume."
-          : "First 3 sorts are spore-free! Once spores cycle, never adjust or clamp while a violet cloud overlaps your caliper.",
+          ? "Do NOT move or clamp while a purple cloud touches a caliper. Wait until it passes!"
+          : "First 3 plants are safe. After that, don't move or clamp inside purple clouds!",
         color: pal.sporeGlow
       }
     ];
 
     if (isL2) {
       points.push({
-        tag: "5. SPLIT-LANE STRATEGY",
-        text: "Press 1 / 2 / TAB (or click a lane) to switch Upper (Fine) & Lower (Broad) calipers. Exact mm tags reveal inside the lens!",
+        tag: "5. SWITCH TOP & BOTTOM LANES",
+        text: "Press 1, 2, or TAB (or click a lane) to switch calipers. Size shows near the lens.",
         color: pal.brassLight
       });
     }
 
-    const startY = cy + 102;
-    const rowStep = isL2 ? 50 : 60;
+    const startY = cy + 74;
+    const rowStep = 50;
     points.forEach(function (pt, idx) {
       const py = startY + idx * rowStep;
       ctx.fillStyle = "rgba(16, 38, 32, 0.88)";
-      ctx.strokeStyle = "rgba(212, 162, 89, 0.28)";
+      ctx.strokeStyle = "rgba(212, 162, 89, 0.25)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(cx + 34, py, cardW - 68, rowStep - 8, 7);
+      ctx.roundRect(cx + 30, py, cardW - 60, 42, 7);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = pt.color;
       ctx.font = "bold 12px 'Segoe UI', sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText(pt.tag, cx + 48, py + 18);
+      ctx.fillText(pt.tag + ":", cx + 44, py + 15);
 
       ctx.fillStyle = pal.parchment;
       ctx.font = "12px 'Segoe UI', sans-serif";
-      ctx.fillText(pt.text, cx + 48, py + 35);
+      ctx.fillText(pt.text, cx + 44, py + 32);
     });
 
-    const btnY = cy + cardH - 72;
+    const btnY = cy + cardH - 66;
     drawOverlayButton(
       ctx,
       buttons,
-      W / 2 - 220,
+      W / 2 - 205,
       btnY,
-      230,
-      46,
-      state.levelElapsedSec > 0 ? "RESUME SORTING [SPACE]" : "BEGIN SORTING [SPACE]",
+      215,
+      44,
+      state.levelElapsedSec > 0 ? "RESUME [SPACE]" : "START [SPACE]",
       "rgba(24, 84, 62, 0.96)",
       pal.emeraldGood,
       pal.parchment,
@@ -464,11 +455,11 @@
     drawOverlayButton(
       ctx,
       buttons,
-      W / 2 + 26,
+      W / 2 + 24,
       btnY,
-      194,
-      46,
-      "TITLE MENU",
+      180,
+      44,
+      "MENU",
       "rgba(22, 34, 30, 0.95)",
       pal.brassBase,
       pal.parchment,
