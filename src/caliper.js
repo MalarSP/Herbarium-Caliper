@@ -146,15 +146,22 @@
         ctx.fill();
       }
 
-      // Active selection bracket
-      if (isActive || isHovered) {
+      // Detect if an unsorted specimen is currently inside the ±48px clamp gate
+      const specimenInGate = state.specimens.some(function (sp) {
+        return !sp.sorted && !sp.jammed && sp.laneIndex === cal.laneIndex && Math.abs(sp.x - cal.x) <= 48;
+      });
+
+      // Active selection & clamp-zone bracket
+      if (isActive || isHovered || specimenInGate) {
         ctx.strokeStyle = cal.sporeExposed
           ? pal.sporeGlow
-          : isActive
-            ? pal.tideFlood
-            : "rgba(240, 201, 125, 0.5)";
-        ctx.lineWidth = isActive ? 2.5 : 1.5;
-        ctx.setLineDash([7, 5]);
+          : specimenInGate
+            ? pal.amberGold
+            : isActive
+              ? pal.tideFlood
+              : "rgba(240, 201, 125, 0.5)";
+        ctx.lineWidth = specimenInGate || isActive ? 2.5 : 1.5;
+        ctx.setLineDash(specimenInGate ? [] : [7, 5]);
         ctx.strokeRect(-48, -cal.laneHeight / 2 + 6, 96, cal.laneHeight - 12);
         ctx.setLineDash([]);
       }

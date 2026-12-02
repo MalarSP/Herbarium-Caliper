@@ -278,15 +278,16 @@
     if (!state.tutorial || !state.tutorial.enabled || !state.tutorial.message) return;
 
     const pal = HC.CONFIG.PALETTE;
-    const W = HC.CONFIG.WIDTH;
     const y = HC.CONFIG.HUD_HEIGHT + 16;
+    const bannerW = 916;
+    const bannerX = 18;
 
     ctx.save();
-    ctx.fillStyle = "rgba(10, 28, 24, 0.9)";
+    ctx.fillStyle = "rgba(10, 28, 24, 0.92)";
     ctx.strokeStyle = state.sporeSpawner.active ? pal.sporeGlow : pal.tideFlood;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(140, y, W - 280, 36, 8);
+    ctx.roundRect(bannerX, y, bannerW, 36, 8);
     ctx.fill();
     ctx.stroke();
 
@@ -294,7 +295,7 @@
     ctx.font = "600 13px 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(state.tutorial.message, W / 2, y + 18);
+    ctx.fillText(state.tutorial.message, bannerX + bannerW / 2, y + 18);
     ctx.restore();
   }
 

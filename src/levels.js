@@ -22,8 +22,8 @@
       tideIntervalSec: 18.0,
       tideWarningSec: 3.5,
       initialTidePhase: "flood",
-      spawnIntervalSec: 3.4,
-      minSpawnIntervalSec: 2.5,
+      spawnIntervalSec: 3.5,
+      minSpawnIntervalSec: 2.6,
       specimenSpeedPx: 92,
       maxConcurrentSpecimens: 3,
       sporeGraceUntilSorted: 3, // First 3 specimens are spore-free for tutorial alignment mastery
@@ -57,8 +57,8 @@
       tideIntervalSec: 12.5,
       tideWarningSec: 3.0,
       initialTidePhase: "flood",
-      spawnIntervalSec: 2.35,
-      minSpawnIntervalSec: 1.65,
+      spawnIntervalSec: 2.4,
+      minSpawnIntervalSec: 1.75,
       specimenSpeedPx: 122,
       maxConcurrentSpecimens: 5,
       sporeGraceUntilSorted: 0, // Spore-drift cycles immediately
