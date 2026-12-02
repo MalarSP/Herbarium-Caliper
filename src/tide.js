@@ -139,7 +139,42 @@
         ctx.fillText(lane.targetBinRange.label, 18, top + h - 9);
       }
       ctx.restore();
+      // Dual-target brass archive chutes on exit side of flume
+      const exitX = isFlood ? W - 64 : 8;
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 34, 28, 0.85)";
+      ctx.strokeStyle = isActiveLane ? pal.brassLight : "rgba(212, 162, 89, 0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(exitX, top + 12, 56, h - 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = flowColor;
+      ctx.font = "bold 9px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ARCHIVE", exitX + 28, lane.y - 6);
+      ctx.fillStyle = pal.parchmentMuted;
+      ctx.font = "9px 'Consolas', monospace";
+      ctx.fillText(isFlood ? "FLOOD" : "EBB", exitX + 28, lane.y + 9);
+      ctx.restore();
     });
+
+    // Draw brass manifold linkage between split lanes in Level 2
+    if (state.calipers.length > 1) {
+      const c0 = state.calipers[0];
+      const c1 = state.calipers[1];
+      ctx.save();
+      ctx.strokeStyle = "rgba(212, 162, 89, 0.35)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(c0.x, c0.y + c0.laneHeight / 2);
+      ctx.lineTo(c1.x, c1.y - c1.laneHeight / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
   }
 
   HC.TIDE = {
