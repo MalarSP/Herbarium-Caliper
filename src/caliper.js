@@ -246,6 +246,27 @@
         ctx.fillStyle = pal.sporeGlow;
         ctx.font = "bold 10px 'Segoe UI', sans-serif";
         ctx.fillText("HOLD! SPORES", 0, cal.laneHeight / 2 - 14);
+      } else if (level.isTutorial) {
+        const nearby = state.specimens.find(function (sp) {
+          return !sp.sorted && !sp.jammed && sp.laneIndex === cal.laneIndex && sp.inLens;
+        });
+        if (nearby) {
+          const delta = nearby.widthMm - cal.targetApertureMm;
+          const aligned = Math.abs(delta) <= level.toleranceMm + 1e-6;
+          ctx.fillStyle = aligned ? pal.emeraldGood : pal.amberGold;
+          ctx.font = "bold 11px 'Consolas', monospace";
+          ctx.fillText(
+            aligned
+              ? "ALIGNED — PRESS SPACE!"
+              : (delta > 0 ? "WIDEN +" : "NARROW ") + delta.toFixed(1) + " mm",
+            0,
+            cal.laneHeight / 2 - 14
+          );
+        } else if (isActive) {
+          ctx.fillStyle = "rgba(244, 236, 216, 0.65)";
+          ctx.font = "600 10px 'Segoe UI', sans-serif";
+          ctx.fillText("±" + level.toleranceMm.toFixed(1) + " mm TOL", 0, cal.laneHeight / 2 - 14);
+        }
       } else if (isActive) {
         ctx.fillStyle = "rgba(244, 236, 216, 0.65)";
         ctx.font = "600 10px 'Segoe UI', sans-serif";
