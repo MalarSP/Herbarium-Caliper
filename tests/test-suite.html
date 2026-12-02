@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Herbarium Caliper — Logic Test Suite</title>
+  <style>
+    body { background: #071310; color: #f4ecd8; font-family: Consolas, monospace; padding: 24px; }
+    .pass { color: #5ae496; }
+    .fail { color: #ff6b6b; }
+  </style>
+</head>
+<body>
+  <h1>Herbarium Caliper — Unit Tests</h1>
+  <pre id="output">Running...</pre>
+
+  <script src="../src/config.js"></script>
+  <script src="../src/specimens.js"></script>
+  <script src="../src/levels.js"></script>
+  <script src="../src/state.js"></script>
+  <script src="../src/audio.js"></script>
+  <script src="../src/tide.js"></script>
+  <script src="../src/caliper.js"></script>
+  <script src="../src/spores.js"></script>
+  <script src="../src/particles.js"></script>
+  <script src="../src/collisions.js"></script>
+  <script src="../src/main.js"></script>
+  <script src="logic.test.js"></script>
+  <script>
+    (function () {
+      const out = document.getElementById("output");
+      try {
+        const res = window.HerbariumCaliper.TESTS.runAllTests();
+        out.className = "pass";
+        out.textContent =
+          "ALL " + res.length + " TESTS PASSED:\n" +
+          res.map(function (r) { return "  [PASS] " + r.name; }).join("\n");
+        window.__TEST_RESULT__ = { ok: true, count: res.length };
+      } catch (err) {
+        out.className = "fail";
+        out.textContent = "TEST FAILURE:\n" + err.stack;
+        window.__TEST_RESULT__ = { ok: false, error: err.message };
+      }
+    })();
+  </script>
+</body>
+</html>
